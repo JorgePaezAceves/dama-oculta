@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dama Oculta — Academia de Ajedrez Élite Ocotlán</title>
-<meta name="description" content="Juega ajedrez con la variante Dama oculta: un peón secreto que es una Dama, nunca da jaque y puede capturar al rey.">
+<meta name="description" content="Juega ajedrez con la variante Dama oculta: un peón secreto que es una Dama. En incógnito nunca da jaque, pero puede capturar al rey.">
 <meta name="theme-color" content="#0a1f44">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -135,7 +135,7 @@ input[type=text]{
   <section id="screen-home" class="screen active">
     <div class="card center">
       <h2>¿Cómo quieres jugar?</h2>
-      <p class="small">La variante Dama oculta: cada jugador elige en secreto un peón que es una Dama. No da jaque, pero puede capturar al rey y ganar la partida.</p>
+      <p class="small">La variante Dama oculta: cada jugador elige en secreto un peón que es una Dama. En incógnito no da jaque, pero puede capturar al rey y ganar la partida. Al revelarse, da jaque como una Dama normal.</p>
       <button class="btn" id="btn-create">➕ Crear sala</button>
       <button class="btn btn-ghost" id="btn-join-open">🔑 Unirse a sala</button>
       <button class="btn btn-ghost" id="btn-local">📱 Jugar en este dispositivo</button>
@@ -147,7 +147,7 @@ input[type=text]{
       <ul class="rules-list">
         <li>Antes de empezar, cada jugador escribe en secreto una letra (a–h): ese peón es su <b>Dama oculta</b>.</li>
         <li>La Dama oculta <b>siempre se mueve como Dama</b>, pero mientras solo haga movimientos de peón nadie lo nota.</li>
-        <li><b>Nunca da jaque</b>: el rey rival puede quedarse en su línea sin peligro… hasta que lo captura.</li>
+        <li><b>En incógnito nunca da jaque</b>: el rey rival puede quedarse en su línea sin peligro… hasta que lo captura. Al revelarse, da jaque como una Dama normal.</li>
         <li>Si <b>captura al rey</b>, la partida termina de inmediato.</li>
         <li>Si llega a la última fila sin revelarse, <b>no corona</b>: eso mismo la delata.</li>
       </ul>
@@ -284,7 +284,7 @@ input[type=text]{
       <li>Antes de empezar, cada jugador elige <b>en secreto una letra (a–h)</b>: el peón de esa columna es su <b>Dama oculta</b>.</li>
       <li>La Dama oculta <b>siempre se mueve como Dama</b>. Avanzar una o dos casillas, o capturar en diagonal, son movimientos de Dama que simulan ser un peón: por eso pasa desapercibida.</li>
       <li>Si hace un movimiento que un peón <b>no</b> podría hacer (de lado, hacia atrás, en diagonal larga…), <b>se revela</b> y desde ahí se muestra como Dama.</li>
-      <li>La Dama oculta <b>nunca da jaque</b>, ni como peón ni como Dama, revelada o no. El rey rival puede quedarse en su línea: no hay jaque del que salir.</li>
+      <li>La Dama oculta <b>en incógnito nunca da jaque</b>. El rey rival puede quedarse en su línea: no hay jaque del que salir. Pero una vez <b>revelada</b>, da jaque como una Dama normal y el jaque mate con ella es válido.</li>
       <li>La Dama oculta <b>puede capturar al rey contrario</b>. Si lo hace, la partida <b>termina de inmediato</b> y gana quien capturó al rey.</li>
       <li>Las piezas normales <b>nunca pueden capturar al rey</b>: las reglas de jaque y jaque mate se aplican como siempre.</li>
       <li>Si la Dama oculta llega a la última fila estando en incógnito, <b>no corona</b> ni pasa nada: al ver que no coronó, el rival entiende que es la Dama oculta (eso mismo la revela).</li>
@@ -321,14 +321,17 @@ input[type=text]{
 //    así que mientras solo hace movimientos de peón sigue disfrazada.
 //    Cualquier movimiento que un peón NO podría hacer la revela
 //    (a partir de ahí se muestra como Dama).
-//  - La Dama oculta NUNCA da jaque (ni como peón ni como Dama, revelada
-//    o no). Una jugada que deja al rey enemigo atacado SOLO por la Dama
-//    oculta es legal y el rey puede quedarse en esa línea.
+//  - La Dama oculta EN INCÓGNITO nunca da jaque. Una jugada que deja al
+//    rey enemigo atacado SOLO por la Dama oculta en incógnito es legal y
+//    el rey puede quedarse en esa línea.
+//  - La Dama oculta REVELADA da jaque como una Dama normal, y el jaque
+//    mate con ella es válido (corrección de Jorge, 27 nov 2026: su Dama
+//    oculta revelada en d7 daba mate al rey de e8 y el juego no lo marcó).
 //  - La Dama oculta SÍ puede capturar al rey contrario (movimiento de
 //    Dama a la casilla del rey) y eso termina la partida de inmediato.
 //  - Las piezas normales nunca pueden capturar al rey.
 //  - La detección de jaque / jaque mate / ahogado IGNORA los ataques de
-//    la Dama oculta.
+//    la Dama oculta en incógnito.
 //  - Si la Dama oculta llega a la 8ª fila estando en incógnito, NO corona
 //    ni pasa nada más: eso mismo la revela (se muestra como Dama).
 //  - Si capturan a la Dama oculta antes de revelarse, no pasa nada visible:
@@ -459,12 +462,16 @@ input[type=text]{
     this._countPosition();
   };
 
-  // --- ataques y jaque (IGNORANDO a la Dama oculta) ------------------------
-  // ¿La casilla (r,f) está atacada por el color `by`? La Dama oculta no
-  // ataca nunca: ni como peón (diagonal) ni como Dama (líneas), revelada o no.
+  // --- ataques y jaque (IGNORANDO a la Dama oculta EN INCÓGNITO) -----------
+  // ¿La casilla (r,f) está atacada por el color `by`?
+  // - La Dama oculta EN INCÓGNITO no ataca nunca: ni como peón (diagonal)
+  //   ni como Dama (líneas). El rey puede quedarse en su línea.
+  // - La Dama oculta REVELADA ataca como una Dama normal: da jaque y el
+  //   jaque mate con ella es válido.
   Game.prototype.attacked = function (r, f, by) {
     var dir = by === 'w' ? -1 : 1;
-    // peones normales (la Dama oculta no ataca en diagonal)
+    // peones normales (la Dama oculta no ataca en diagonal como peón;
+    // revelada ataca por líneas, ver los rayos de abajo)
     for (var d = -1; d <= 1; d += 2) {
       var pr = r - dir, pf = f + d;
       if (inB(pr, pf)) {
@@ -482,27 +489,27 @@ input[type=text]{
       var kr = r + KING_D[j][0], kf = f + KING_D[j][1];
       if (inB(kr, kf)) { var pk = this.b[kr][kf]; if (pk && pk.t === 'k' && pk.c === by) return true; }
     }
-    // alfiles/damas en diagonal
+    // alfiles/damas en diagonal (la Dama oculta REVELADA ataca como Dama)
     for (var a = 0; a < DIAG.length; a++) {
       var dr = DIAG[a][0], df = DIAG[a][1];
       var rr = r + dr, ff = f + df;
       while (inB(rr, ff)) {
         var p = this.b[rr][ff];
         if (p) {
-          if (p.c === by && (p.t === 'b' || p.t === 'q')) return true;
+          if (p.c === by && (p.t === 'b' || p.t === 'q' || (p.t === 'p' && p.hq && p.rev))) return true;
           break;
         }
         rr += dr; ff += df;
       }
     }
-    // torres/damas en ortogonal
+    // torres/damas en ortogonal (la Dama oculta REVELADA ataca como Dama)
     for (var b2 = 0; b2 < ORTH.length; b2++) {
       var dr2 = ORTH[b2][0], df2 = ORTH[b2][1];
       var r2 = r + dr2, f2 = f + df2;
       while (inB(r2, f2)) {
         var p2 = this.b[r2][f2];
         if (p2) {
-          if (p2.c === by && (p2.t === 'r' || p2.t === 'q')) return true;
+          if (p2.c === by && (p2.t === 'r' || p2.t === 'q' || (p2.t === 'p' && p2.hq && p2.rev))) return true;
           break;
         }
         r2 += dr2; f2 += df2;
